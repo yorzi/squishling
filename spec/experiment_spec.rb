@@ -544,6 +544,43 @@ RSpec.describe "Squishling experiments" do
       expect(agent.exposures.map(&:arm)).to eq(%i[challenger champion])
     end
 
+    it "allows a challenger to redeclare nested required fields in a different order" do
+      klass = Class.new do
+        include Squishling
+
+        squishling model: "sonnet"
+        purpose "Count stock."
+        output_schema do
+          object :item do
+            string :sku
+            integer :count
+          end
+        end
+        squish_experiment :haiku do
+          hypothesis "Reordering helps", lowers: :corrections
+          window ends_at: "2999-01-01"
+          challenger traffic_percent: 50 do
+            output_schema_override do
+              object :item do
+                integer :count
+                string :sku
+              end
+            end
+          end
+        end
+      end
+      payload = { "item" => { "sku" => "S", "count" => 2 } }
+      stub_llm(payload, payload)
+
+      challenger = forced(klass) { klass.call }
+      champion = forced(klass, :champion) { klass.call }
+
+      expect(challenger.item.to_h).to eq(sku: "S", count: 2)
+      expect(challenger.item.to_h).to eq(champion.item.to_h)
+      expect(challenger.class).to equal(champion.class)
+      expect(agent.exposures.map(&:arm)).to eq(%i[challenger champion])
+    end
+
     it "holds the challenger's output to its own rules, with the champion's result type" do
       klass = triage_class do
         hypothesis "A third level helps", raises: :feedback

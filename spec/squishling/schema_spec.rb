@@ -12,6 +12,16 @@ RSpec.describe Squishling::Schema do
     }
   end
 
+  describe ".shape" do
+    it "preserves required membership and tuple position" do
+      expect(described_class.shape("required" => %w[sku count])).not_to eq(described_class.shape("required" => ["sku"]))
+
+      tuple = [{ "type" => "string" }, { "type" => "integer" }]
+      shape = described_class.shape("prefixItems" => tuple)
+      expect(shape).not_to eq(described_class.shape("prefixItems" => tuple.reverse))
+    end
+  end
+
   describe "#validate" do
     it "keeps the schema's own text whole, however long, and cuts only the pointer a hostile key makes" do
       values = Array.new(60) { |n| "allowed_value_number_#{n}" }

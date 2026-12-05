@@ -141,6 +141,7 @@ module Squishling
 
     # A keyword's value with its rules left out: a map of names to schemas keeps its names.
     def self.shape_of(keyword, value)
+      return value.sort if keyword == "required" && value.is_a?(Array)
       return shape(value) unless SCHEMA_MAPS.include?(keyword) && value.is_a?(Hash)
 
       value.transform_values { |item| shape(item) }
